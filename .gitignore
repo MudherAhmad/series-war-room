@@ -1,0 +1,14 @@
+node_modules/
+.openai/
+.grid/
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+private/
+review/.render/
+review/*.mp4
+review/*.srt
+review/*.zip
