@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import test from 'node:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,17 +21,18 @@ test('compares a synthetic, compressed snapshot to the ordered event feed', asyn
   const actions = phases.map((action, i) => ({
     action, teamId: String(i % 2), characterId: 'champ-' + i
   }));
-  const events = actions.map((action, i) => ({
+  const actionEnvelopes = actions.map((action, i) => ({
     sequenceNumber: i + 1,
     events: [{
       type: action.action === 'pick' ? 'team-picked-character' : 'team-banned-character',
       actor: { id: action.teamId }, target: { id: action.characterId }, gameId: 'demo-1'
     }]
   }));
-  events.push({ sequenceNumber: 21, events: [{
+  const finalEnvelope = { sequenceNumber: 21, events: [{
     type: 'grid-ended-feed', includesFullState: true,
     seriesState: { games: [{ id: 'demo-1', draftActions: actions }] }
-  }] });
+  }] };
+  const events = [...actionEnvelopes, finalEnvelope];
   await writeFile(file, zstdCompressSync(Buffer.from(events.map(e => JSON.stringify(e)).join('\n'))));
   const result = await inspectFeed(file, [{ game_id: 'demo-1', finished: 'true', session_valid: 'true' }]);
   assert.equal(result.drafts.length, 1);

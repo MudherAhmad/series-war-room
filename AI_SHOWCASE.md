@@ -6,8 +6,8 @@ Codex reviewed the published competition requirements, assessed competing workfl
 
 ## JetBrains workflow evidence
 
-Junie CLI 26.11.3 (4171.7) was prepared locally and its version confirmed. A project review with this tool is pending JetBrains sign-in. The version check alone is not evidence that Junie built or reviewed the project.
+WebStorm 2026.3.0.1 ran its offline code inspection on the baseline source snapshot. It identified implicit Node globals and inconsistent fixture inference in the compressed-feed test. We reviewed the findings, made targeted changes, and checked the project with the Node test suite and browser flow.
 
-The first review task is to inspect the fictional rehearsal and its tests for cases where a revised pick could replace an already committed pressure reply. The evidence to keep is the tool's actual finding, the maintainer's decision, the reviewed change if any, and a reproducible test result. Retain no licensed match records in the session.
+Codex assisted with implementation, selected the fixes, and verified the rehearsal. [WebStorm inspection evidence](review/WEBSTORM-INSPECTION.md) records the findings, actions and reproduction command. Junie and JetBrains Air were not used for these changes.
 
 GRID license restrictions apply to prompts, screenshots, caches and exports. Use fictional examples for public evidence.

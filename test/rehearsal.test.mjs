@@ -41,6 +41,26 @@ test('a revised pick can close the originally fixed reply', () => {
   assert.equal(beginRehearsal(scenario, 'Emberfox').hidden, 'Nightbow');
 });
 
+test('switching picks and reserves repeatedly evaluates the original hidden reply', () => {
+  const session = beginRehearsal(scenario, 'Ashwarden');
+  const withJungleReserve = {
+    ...scenario.pool,
+    Jungle: [...scenario.pool.Jungle, scenario.reserves.Jungle]
+  };
+  const revisions = [
+    { pick: 'Dawnweaver', pool: scenario.pool, expected: 'shortage' },
+    { pick: 'Dawnweaver', pool: withJungleReserve, expected: 'covered' },
+    { pick: 'Emberfox', pool: withJungleReserve, expected: 'blocked' },
+    { pick: 'Dawnweaver', pool: scenario.pool, expected: 'shortage' }
+  ];
+
+  for (const { pick, pool, expected } of revisions) {
+    const result = evaluateReply(scenario, pick, session.hidden, pool);
+    assert.equal(result.reply, 'Emberfox');
+    assert.equal(result.status, expected);
+  }
+});
+
 test('matching can reassign an earlier role to retain coverage', () => {
   const result = coverRoles({ Top: ['Flex', 'Top reserve'], Mid: ['Flex'] }, new Set());
   assert.deepEqual(result.assignments, { Mid: 'Flex', Top: 'Top reserve' });

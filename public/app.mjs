@@ -130,17 +130,26 @@ root.addEventListener('click', async event => {
     render('pressure-title');
     status.textContent = 'Hidden pressure test revealed.';
   } else if (button.id === 'copy') {
+    const note = coachNote();
     try {
-      await navigator.clipboard.writeText(coachNote());
+      await navigator.clipboard.writeText(note);
+      if (!button.isConnected) return;
+      document.getElementById('manual-coach-note')?.remove();
       button.textContent = 'Coach note copied';
       status.textContent = 'Coach note copied.';
     } catch {
-      const field = document.createElement('textarea');
-      field.value = coachNote();
-      field.setAttribute('aria-label', 'Coach note');
-      field.readOnly = true;
-      button.after(field);
+      if (!button.isConnected) return;
+      let field = document.getElementById('manual-coach-note');
+      if (!field) {
+        field = document.createElement('textarea');
+        field.id = 'manual-coach-note';
+        field.setAttribute('aria-label', 'Coach note');
+        field.readOnly = true;
+        button.after(field);
+      }
+      field.value = note;
       field.select();
+      status.textContent = 'Coach note ready to copy manually.';
     }
   }
 });
