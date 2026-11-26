@@ -6,6 +6,8 @@ Codex reviewed the published competition requirements, assessed competing workfl
 
 ## JetBrains workflow evidence
 
-JetBrains tool activity has not yet been confirmed for this project. For the first actual WebStorm, Junie or Air session, retain the task, tool output, reviewed change and verification output. Link the final change and include a reproducible check. A candidate task is to independently review the fixed pressure reply and verify that a repaired plan cannot silently switch it.
+Junie CLI 26.11.3 (4171.7) was prepared locally and its version confirmed. A project review with this tool is pending JetBrains sign-in. The version check alone is not evidence that Junie built or reviewed the project.
+
+The first review task is to inspect the fictional rehearsal and its tests for cases where a revised pick could replace an already committed pressure reply. The evidence to keep is the tool's actual finding, the maintainer's decision, the reviewed change if any, and a reproducible test result. Retain no licensed match records in the session.
 
 GRID license restrictions apply to prompts, screenshots, caches and exports. Use fictional examples for public evidence.
