@@ -27,3 +27,11 @@ We used WebStorm 2026.3.0.1's bundled code inspection on the rehearsal, local pr
 3. Open Draft Scout. See that Stoneguard is locked and Emberfox is open. Test a ban swap on Emberfox to see the trade-off.
 
 The [methodology](../METHODOLOGY.md) explains the slot, cutoff and governing assumptions. The [build story](../AI_SHOWCASE.md) records how we used WebStorm and Codex and what the verification found.
+
+## Submission links
+
+- Working project — [Series War Room](https://mudherahmad.github.io/series-war-room/)
+- Public source and MIT license — [GitHub](https://github.com/MudherAhmad/series-war-room)
+- Demo video title — **Series War Room | Cloud9 × JetBrains — Category 2 (LoL)**. Add the public YouTube URL after upload.
+- Methodology — [METHODOLOGY.md](https://github.com/MudherAhmad/series-war-room/blob/main/METHODOLOGY.md)
+- JetBrains tooling and bonus workflow story — [AI_SHOWCASE.md](https://github.com/MudherAhmad/series-war-room/blob/main/AI_SHOWCASE.md)

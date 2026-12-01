@@ -4,6 +4,8 @@ A Full Fearless draft rehearsal for League of Legends coaches. Commit a Game 3 p
 
 Open **Draft Scout** to review previous pick and ban tendencies, check each recurring first pick against a reference draft, and test which option a ban swap closes or reopens.
 
+[Open the judge demo](https://mudherahmad.github.io/series-war-room/).
+
 ## Run locally
 
 Requires Node.js 24. No package install is needed.
