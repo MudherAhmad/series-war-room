@@ -50,10 +50,15 @@ function addGame(locked, champions) {
   }
 }
 
+export function seriesLockedChampions(played) {
+  const locked = new Set();
+  for (const game of played) addGame(locked, game);
+  return locked;
+}
+
 export function evaluateReply(scenario, pick, reply, pool = scenario.pool) {
   if (!scenario.picks.includes(pick)) throw new Error('Unknown decision pick.');
-  const locked = new Set();
-  for (const game of scenario.played) addGame(locked, game);
+  const locked = seriesLockedChampions(scenario.played);
   if (locked.has(pick)) throw new Error('The decision pick was already series-locked.');
   if (locked.has(reply) || pick === reply) {
     return { status: 'blocked', reply, reason: pick === reply

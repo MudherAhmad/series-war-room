@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draft Scout | Series War Room</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./scout.mjs"></script>
+</head>
+<body>
+  <header><div class="frame bar"><a href="./index.html"><span class="logo" aria-hidden="true">▰</span> Series War Room</a><a class="nav-link" href="./index.html">Rehearsal</a></div></header>
+  <main class="frame scout">
+    <section class="intro">
+      <div>
+        <p class="label">PRE-MATCH SCOUTING</p>
+        <h1>Scout the next reply.</h1>
+        <p class="intro-copy">Find recurring opponent picks, check what the draft leaves open, and choose a reply to prepare for.</p>
+      </div>
+    </section>
+    <section class="panel scout-import" aria-labelledby="data-heading">
+      <h2 id="data-heading">Scouting data</h2>
+      <p id="source-status" role="status">Fictional practice. GRID scouting files are read in this browser.</p>
+      <div class="scout-toolbar">
+        <label class="secondary scout-upload" for="grid-file">Open local GRID file <input id="grid-file" class="sr" type="file" accept=".json,application/json"></label>
+        <button id="practice" type="button" class="secondary" hidden>Return to practice data</button>
+      </div>
+      <p id="scout-error" role="alert"></p>
+    </section>
+    <section class="panel scout-controls" aria-labelledby="cohort-heading">
+      <h2 id="cohort-heading">Reference draft and earlier games</h2>
+      <div class="scout-filters">
+        <label>Opponent <select id="team"></select></label>
+        <label>Reference draft <select id="reference"></select></label>
+        <label>Patch <select id="patch"></select></label>
+        <label>Earlier-game side <select id="side"><option value="same">Same side</option><option value="">Both sides</option></select></label>
+        <label>Earlier-game number <select id="game-number"><option value="same">Same game number</option><option value="">All game numbers</option></select></label>
+      </div>
+    </section>
+    <div id="scout-results"></div>
+  </main>
+</body>
+</html>
