@@ -2,6 +2,8 @@
 
 A Full Fearless draft rehearsal for League of Legends coaches. Commit a Game 3 pick, review the first opponent reply, repair the Game 5 plan, and retest against a fixed alternative.
 
+Open **Draft Scout** to review previous pick and ban tendencies, check each recurring first pick against a reference draft, and test which option a ban swap closes or reopens.
+
 ## Run locally
 
 Requires Node.js 24. No package install is needed.
@@ -32,13 +34,22 @@ npm run validate:grid -- --data <starter-checkout> --team Cloud9 --limit 8
 
 The audit streams compressed feeds, checks ordered draft snapshots, and counts cross-checks against draft actions and explicit role fields. Ambiguous series or actions can reduce coverage. The initial licensed sample reconstructed 24 drafts from eight Cloud9 series. The [audit report](review/GRID-AUDIT.md) records the scope, reproduction steps and limits. The practice example uses fictional replies.
 
+### Scout with local GRID data
+
+```powershell
+$gridRoot = Join-Path $env:LOCALAPPDATA 'SeriesWarRoom'
+npm run scout:grid -- --data (Join-Path $gridRoot 'grid-sample') --out (Join-Path $gridRoot 'series-war-room-grid.json')
+```
+
+Set `--data` to your own licensed GRID starter checkout. The default examines North American events in the starter index. Pass `--region all` for the whole League of Legends index. In the app, open **Draft Scout** and select the generated file. The browser reads it locally. Keep the file outside the source and hosting directories. The build ships a separate fictional scouting example for immediate evaluation.
+
 ## Competition evidence
 
 See [Methodology](METHODOLOGY.md) for rule assumptions, decision checks and evaluation design.
 
 The target usability task is to discover a broken role allocation and produce a valid revision under a new reply. For a comparison, use equivalent cases, the same available inputs in the app and spreadsheet, and vary their order. Record correct diagnosis, valid revision and time. Thirty seconds is a design target.
 
-Use [AI_SHOWCASE.md](AI_SHOWCASE.md) for tool evidence. The competition also needs a working hosted demo, a public source repository with a license, a methodology, and a public YouTube video under three minutes. The source and prototype are currently local.
+See [AI_SHOWCASE.md](AI_SHOWCASE.md) for tool evidence and [the GRID audit](review/GRID-AUDIT.md) for the recorded scouting case.
 
 ## License
 

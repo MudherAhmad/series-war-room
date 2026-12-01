@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test --test-isolation=none",
-    "validate:grid": "node scripts/validate_grid_sample.ts"
+    "validate:grid": "node scripts/validate_grid_sample.ts",
+    "scout:grid": "node scripts/build_grid_scout.ts"
   }
 }

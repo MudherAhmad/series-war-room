@@ -5,10 +5,13 @@ import { join, resolve } from 'node:path';
 import { createZstdDecompress } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { seriesLockedChampions } from '../public/engine.mjs';
 
 type Row = Record<string, string>;
 type Action = { action: string; team: string; champion: string };
-type Draft = { gameId: string; metadata: Row; actions: Action[]; explicitRoles: number; checkedOrder: boolean };
+type Objective = 'blood' | 'dragon' | 'grubs' | 'herald';
+type Draft = { gameId: string; metadata: Row; actions: Action[]; explicitRoles: number; checkedOrder: boolean;
+  objectives: Partial<Record<Objective, string>>; format: string };
 
 export function parseCsv(text: string): Row[] {
   const lines: string[][] = [];
@@ -66,6 +69,7 @@ export async function inspectFeed(feed: string, rows: Row[]) {
   const reasons = new Set<string>();
   const snapshots = new Map<string, unknown[]>();
   const eventActions = new Map<string, Action[]>();
+  const completedGames = new Map<string, { objectives: Draft['objectives']; format: string }>();
   const open = createReadStream(feed);
   const decoded = createZstdDecompress();
   open.on('error', error => decoded.destroy(error));
@@ -89,6 +93,11 @@ export async function inspectFeed(feed: string, rows: Row[]) {
         for (const game of games) {
           if (Array.isArray(game.draftActions) && game.draftActions.length) {
             snapshots.set(String(game.id), game.draftActions);
+          }
+          if (game.finished && !game.forfeited) {
+            completedGames.set(String(game.id), {
+              objectives: readFirstObjectives(game.teams ?? []), format: String(event.seriesState.format ?? ''),
+            });
           }
         }
       }
@@ -135,10 +144,49 @@ export async function inspectFeed(feed: string, rows: Row[]) {
       const record = item as { role?: string; position?: string };
       return /^(top|jungle|mid|middle|bot|adc|support)$/i.test(record.role ?? record.position ?? '');
     }).length;
-    drafts.push({ gameId, metadata: row, actions: snapshotsParsed, explicitRoles, checkedOrder: same });
+    const completed = completedGames.get(gameId);
+    drafts.push({ gameId, metadata: row, actions: snapshotsParsed, explicitRoles, checkedOrder: same,
+      objectives: completed?.objectives ?? {}, format: completed?.format ?? '' });
   }
 
   return { drafts, missingGameIds, unmappedEvents, reasons: [...reasons] };
+}
+
+function readFirstObjectives(teams): Draft['objectives'] {
+  if (teams.length !== 2 || new Set(teams.map(team => String(team.id))).size !== 2
+    || teams.some(team => team.id == null)) return {};
+  const objectives: Draft['objectives'] = {};
+  if (teams.every(team => typeof team.firstKill === 'boolean')) {
+    const first = teams.filter(team => team.firstKill);
+    if (first.length === 1) objectives.blood = String(first[0].id);
+  }
+  if (teams.some(team => !Array.isArray(team.objectives))) return objectives;
+  const types = { dragon: 'slayDragon', grubs: 'slayVoidGrub', herald: 'slayRiftHerald' } as const;
+  for (const [key, type] of Object.entries(types) as [Exclude<Objective, 'blood'>, string][]) {
+    const first = teams.filter(team => team.objectives.some(objective =>
+      objective.type === type && objective.completedFirst === true && objective.completionCount > 0));
+    if (first.length === 1) objectives[key] = String(first[0].id);
+  }
+  return objectives;
+}
+
+export function checkGameThreeCarryover(drafts: Draft[]) {
+  const early = drafts.filter(draft => [1, 2, 3].includes(Number(draft.metadata.game_number)))
+    .sort((a, b) => Number(a.metadata.game_number) - Number(b.metadata.game_number));
+  const times = early.map(draft => Date.parse(draft.metadata.started_at));
+  if (early.length !== 3 || !early.every((draft, index) => draft.checkedOrder
+    && Number(draft.metadata.game_number) === index + 1
+    && Number.isFinite(times[index]) && (index === 0 || times[index] > times[index - 1]))) {
+    return 'unverified';
+  }
+  const picks = early.map(draft => draft.actions.filter(action => action.action === 'pick')
+    .map(action => action.champion));
+  try {
+    const locked = seriesLockedChampions(picks.slice(0, 2));
+    return picks[2].some(champion => locked.has(champion)) ? 'repeat' : 'consistent';
+  } catch {
+    return 'repeat'; // The verified Game 1 and Game 2 picks already overlap.
+  }
 }
 
 async function main() {
@@ -171,6 +219,7 @@ async function main() {
   }
 
   const ordered = results.flatMap(result => result.drafts);
+  const carryover = Map.groupBy(results, result => checkGameThreeCarryover(result.drafts));
   // Before an evidence-backed reply can be selected, a single decision
   // needs a declared opponent, exact action index and frozen historical cutoff.
   const aggregate = {
@@ -178,6 +227,12 @@ async function main() {
     orderedSnapshots: ordered.length,
     snapshotAndEventOrderAgreement: ordered.filter(draft => draft.checkedOrder).length,
     explicitDraftRoleFields: ordered.reduce((total, draft) => total + draft.explicitRoles, 0),
+    gameThreeCarryover: {
+      verifiedSeries: (carryover.get('consistent')?.length ?? 0) + (carryover.get('repeat')?.length ?? 0),
+      consistentWithFullFearless: carryover.get('consistent')?.length ?? 0,
+      withRepeatPick: carryover.get('repeat')?.length ?? 0,
+      excludedWithoutVerifiedGamesOneThroughThree: carryover.get('unverified')?.length ?? 0,
+    },
     note: 'Feed-specific field mapping is intentionally conservative. No role is inferred from pick order.',
     hiddenReplyStatus: 'No historical reply certified by this report. First select a verified decision point and a pre-decision evidence cohort.',
     series: results.map(({ drafts, ...rest }) => ({ ...rest,

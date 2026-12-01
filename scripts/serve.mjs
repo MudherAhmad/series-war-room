@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url';
 const allowed = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/scout.html', ['scout.html', 'text/html; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/app.mjs', ['app.mjs', 'text/javascript; charset=utf-8']],
   ['/engine.mjs', ['engine.mjs', 'text/javascript; charset=utf-8']],
-  ['/scenario.mjs', ['scenario.mjs', 'text/javascript; charset=utf-8']]
+  ['/scenario.mjs', ['scenario.mjs', 'text/javascript; charset=utf-8']],
+  ['/scout.mjs', ['scout.mjs', 'text/javascript; charset=utf-8']],
+  ['/scout-model.mjs', ['scout-model.mjs', 'text/javascript; charset=utf-8']],
+  ['/scout-practice.mjs', ['scout-practice.mjs', 'text/javascript; charset=utf-8']]
 ]);
 
 const port = Number(process.env.WAR_ROOM_PORT || 43942);

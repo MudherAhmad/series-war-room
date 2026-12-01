@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdCompressSync } from 'node:zlib';
-import { inspectFeed, parseCsv } from '../scripts/validate_grid_sample.ts';
+import { checkGameThreeCarryover, inspectFeed, parseCsv } from '../scripts/validate_grid_sample.ts';
 
 test('parses quoted CSV, Windows newlines and a BOM', () => {
   assert.deepEqual(parseCsv('\uFEFFid,name\r\n1,"North, Inc."\r\n2,"A ""quote"""'), [
@@ -38,4 +38,22 @@ test('compares a synthetic, compressed snapshot to the ordered event feed', asyn
   assert.equal(result.drafts.length, 1);
   assert.equal(result.drafts[0].checkedOrder, true);
   assert.equal(result.drafts[0].explicitRoles, 0);
+});
+
+test('checks prior picks from both teams against verified chronological Game 3 picks', () => {
+  const games = Array.from({ length: 3 }, (_, index) => ({
+    metadata: { game_number: String(index + 1), started_at: `2026-01-01T12:0${index}:00Z` },
+    checkedOrder: true,
+    actions: Array.from({ length: 10 }, (_, pick) => ({
+      action: 'pick', team: String(pick % 2), champion: `${index}-${pick}`
+    })),
+  }));
+  games[0].actions.push({ action: 'ban', team: '0', champion: '2-0' });
+  assert.equal(checkGameThreeCarryover([...games].reverse()), 'consistent');
+
+  games[2].actions[0].champion = games[1].actions[1].champion;
+  assert.equal(checkGameThreeCarryover(games), 'repeat');
+
+  games[1].checkedOrder = false;
+  assert.equal(checkGameThreeCarryover(games), 'unverified');
 });

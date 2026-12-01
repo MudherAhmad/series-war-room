@@ -1,0 +1,29 @@
+# Series War Room
+
+**Category 2 (LoL) — Macro Scouting & Draft Management System**
+
+## One-line pitch
+
+Rehearse a Full Fearless pick, fix a Game 5 coverage failure, and test the repair against a hidden reply.
+
+## What it does
+
+A coach can list a legal champion for every role and still have no legal lineup. In our practice series, the same flexible champion is the last option for Top and Mid. Series War Room lets a coach commit to a Game 3 pick, uncover the conflict after an opponent reply, revise the plan, and run a fixed pressure test. The result shows either a complete distinct lineup, the roles short of alternatives, or why the reply became unavailable.
+
+Draft Scout helps the coach prepare for that decision. Pick an opponent and reference draft. The scout ranks observed first picks, shows how often each pick was available, and identifies choices already locked or taken. A ban swap shows which option the coach would close and which one the coach would give back.
+
+## How it works
+
+The browser runs the same deterministic rules for every branch. A one-to-one assignment checks the coach-approved role pools after accounting for picks locked across the series. In the local GRID workflow, 435 verified drafts across 174 North American series support a scoped scout. In one Cloud9 Game 3, a first pick seen in 3 of 9 earlier opportunities remained open, while another seen in 2 of 15 was already locked. The option the coach prepared for changed when the tool checked the reference state. The hosted demo opens with fictional inputs. Licensed GRID inputs can be generated and opened locally by eligible participants.
+
+## JetBrains tools
+
+We used WebStorm 2026.3.0.1's bundled code inspection on the rehearsal, local preview server and tests. The inspection identified implicit Node globals and incompatible inferred shapes in a synthetic data fixture. We reviewed the findings and verified the resulting changes. The workflow write-up links the inspection profile, findings and checks.
+
+## Judge walkthrough
+
+1. Commit Ashwarden, spot the Top/Mid conflict, and save Ashwarden for Game 5 by picking Dawnweaver instead.
+2. Reveal the fixed second reply, approve Wildstride, and verify five distinct assignments.
+3. Open Draft Scout. See that Stoneguard is locked and Emberfox is open. Test a ban swap on Emberfox to see the trade-off.
+
+The [methodology](../METHODOLOGY.md) explains the slot, cutoff and governing assumptions. The [build story](../AI_SHOWCASE.md) records how we used WebStorm and Codex and what the verification found.
