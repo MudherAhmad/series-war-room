@@ -22,9 +22,9 @@ We used WebStorm 2026.3.0.1's bundled code inspection on the rehearsal, local pr
 
 ## Judge walkthrough
 
-1. Commit Ashwarden, spot the Top/Mid conflict, and save Ashwarden for Game 5 by picking Dawnweaver instead.
-2. Reveal the fixed second reply, approve Wildstride, and verify five distinct assignments.
-3. Open Draft Scout. See that Stoneguard is locked and Emberfox is open. Test a ban swap on Emberfox to see the trade-off.
+1. Open Draft Scout and test the Emberfox ban in the fictional Redshift reference. The swap opens Stoneguard.
+2. Select **Send to Game 5 check**. Compare the Jungle shortage under the original ban with the Top/Mid conflict after the swap. Both Ashwarden rows cover four roles.
+3. Try Dawnweaver and verify the swapped plan covers five distinct roles under the fixed Stoneguard reply. Copy the coach note to keep the conditions and result together.
 
 The [methodology](../METHODOLOGY.md) explains the slot, cutoff and governing assumptions. The [build story](../AI_SHOWCASE.md) records how we used WebStorm and Codex and what the verification found.
 

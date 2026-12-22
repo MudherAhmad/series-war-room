@@ -60,6 +60,9 @@ export function evaluateReply(scenario, pick, reply, pool = scenario.pool) {
   if (!scenario.picks.includes(pick)) throw new Error('Unknown decision pick.');
   const locked = seriesLockedChampions(scenario.played);
   if (locked.has(pick)) throw new Error('The decision pick was already series-locked.');
+  if (scenario.game3Bans?.includes(reply)) {
+    return { status: 'blocked', reply, reason: 'The opponent cannot select this Game 3 ban.' };
+  }
   if (locked.has(reply) || pick === reply) {
     return { status: 'blocked', reply, reason: pick === reply
       ? 'Your pick removes this champion from the opponent’s choices in Game 3.'
@@ -78,6 +81,7 @@ export function beginRehearsal(scenario, pick) {
   // calculation runs after the coach sees the primary reply.
   const hidden = scenario.pressureReplies.find(
     reply => reply !== scenario.firstReply && reply !== pick && !locks.has(reply)
+      && !scenario.game3Bans?.includes(reply)
       && !scenario.remainingGame3Picks.includes(reply) && !scenario.game4Picks.includes(reply)
   );
   if (!hidden) throw new Error('The scenario has no legal pressure reply.');

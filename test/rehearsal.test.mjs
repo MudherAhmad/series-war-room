@@ -7,6 +7,9 @@ test('a flex champion cannot fill two separate roles in the same game', () => {
   const result = evaluateReply(scenario, 'Ashwarden', scenario.firstReply);
   assert.equal(result.status, 'shortage');
   assert.equal(Object.keys(result.coverage.assignments).length, 4);
+  assert.equal(result.coverage.assignments.Top, 'Ironbloom');
+  assert.equal(result.coverage.assignments.Mid, undefined);
+  assert.deepEqual(result.coverage.choices.Mid, ['Ironbloom']);
   assert.deepEqual(result.coverage.conflict, {
     roles: ['Top', 'Mid'], options: ['Ironbloom']
   });
@@ -26,9 +29,11 @@ test('the frozen reply can expose a different weak role after repair', () => {
   assert.equal(session.hidden, 'Emberfox');
   assert.equal(tested.status, 'shortage');
   assert.deepEqual(tested.coverage.conflict, { roles: ['Jungle'], options: [] });
+  assert.equal(tested.coverage.assignments.Jungle, undefined);
 
   const pool = { ...scenario.pool, Jungle: ['Emberfox', scenario.reserves.Jungle] };
   const repaired = evaluateReply(scenario, 'Dawnweaver', session.hidden, pool);
+  assert.equal(repaired.reply, tested.reply);
   assert.equal(repaired.status, 'covered');
   assert.equal(repaired.coverage.assignments.Jungle, 'Wildstride');
 });

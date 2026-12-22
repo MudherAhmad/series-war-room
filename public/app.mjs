@@ -1,11 +1,14 @@
 import { beginRehearsal, evaluateReply } from './engine.mjs';
-import { roles, scenario } from './scenario.mjs';
+import { roles, scenario as defaultScenario } from './scenario.mjs';
+import { comparePracticeBans, readPracticeHandoff } from './scout-practice.mjs';
 
 const root = document.querySelector('#room');
 const status = document.querySelector('#status');
+const handoff = readPracticeHandoff(window.location.search);
+const scenario = handoff?.scenario ?? defaultScenario;
 const original = scenario.picks[0];
 let pick = original;
-let commitment = null;
+let commitment = handoff ? beginRehearsal(scenario, original) : null;
 let pressure = false;
 const reserves = new Set();
 
@@ -19,24 +22,92 @@ function measure(champion, reply, eligible = pool()) {
   return evaluateReply(scenario, champion, reply, eligible);
 }
 
-function result(label, evaluation) {
+function score(evaluation) {
+  const { coverage } = evaluation;
+  return coverage ? Object.keys(coverage.assignments).length + '/' + roles.length : 'Reply closed';
+}
+
+function comparisonReason(evaluation) {
+  if (evaluation.status === 'blocked') return evaluation.reason;
+  const { conflict } = evaluation.coverage;
+  if (!conflict) return 'Five distinct champions';
+  const affected = conflict.roles.join(' and ');
+  if (!conflict.options.length) {
+    return affected + (conflict.roles.length === 1 ? ' has no legal pick' : ' have no legal picks');
+  }
+  return affected + ' share ' + conflict.options.join(', ');
+}
+
+function banComparison(eligible) {
+  const rows = comparePracticeBans(handoff, eligible);
+  return `<section class="ban-comparison" aria-labelledby="ban-comparison-title">
+    <h3 id="ban-comparison-title">Game 3 ban and pick trade-off</h3>
+    <p>Both plans use the same Game 5 pool and later picks. Each reply is fixed for this fictional exercise.</p>
+    <table aria-labelledby="ban-comparison-title">
+      <thead><tr>
+        <th scope="col">Your pick</th>
+        <th scope="col">Original ban<small>Ban ${handoff.previousBan}<br>Reply ${handoff.originalScenario.firstReply}</small></th>
+        <th scope="col">Swapped ban<small>Ban ${handoff.nextBan}<br>Reply ${scenario.firstReply}</small></th>
+      </tr></thead>
+      <tbody>${rows.map(row => `<tr>
+        <th scope="row">${row.pick}${row.pick === pick ? '<small class="current-pick">Current pick</small>' : ''}</th>
+        ${[row.original, row.swapped].map(evaluation => `<td class="${evaluation.status}">
+          <strong>${score(evaluation)}</strong><small>${comparisonReason(evaluation)}</small>
+        </td>`).join('')}
+      </tr>`).join('')}</tbody>
+    </table>
+  </section>`;
+}
+
+function result(label, evaluation, previous = null) {
   const { status, coverage, reason } = evaluation;
-  let headline;
-  let detail;
   if (status === 'blocked') {
-    headline = 'Reply closed';
-    detail = '<p>' + reason + '</p>';
-  } else if (status === 'covered') {
-    headline = 'All 5 roles can be filled';
-    detail = '<dl>' + roles.map(role => `<div><dt>${role}</dt><dd>${coverage.assignments[role]}</dd></div>`).join('') + '</dl>';
+    return `<div class="result blocked"><span class="label">${label}</span><strong>Reply closed</strong><p>${reason}</p></div>`;
+  }
+  const openRoles = roles.filter(role => !coverage.assignments[role]);
+  const recovered = previous?.coverage && roles.filter(role =>
+    !previous.coverage.assignments[role] && coverage.assignments[role]);
+  let detail = '';
+  if (coverage.feasible) {
+    if (recovered?.length) {
+      detail = '<p>' + recovered.map(role => `${role} gains ${coverage.assignments[role]}.`).join(' ') + '</p>';
+    }
   } else {
-    headline = Object.keys(coverage.assignments).length + ' of 5 roles can be filled';
     const conflict = coverage.conflict;
+    const shared = conflict.roles.length === 2 && conflict.options.length === 1;
+    const shownGap = conflict.roles.find(role => openRoles.includes(role));
+    const other = conflict.roles.find(role => role !== shownGap);
+    const replyBlocksRole = !conflict.options.length && conflict.roles.length === 1
+      && scenario.pool[conflict.roles[0]].includes(evaluation.reply);
+    const assignmentNote = shared && shownGap && other
+      ? ` ${shownGap} is unfilled here. Assigning ${conflict.options[0]} there leaves ${other} unfilled.`
+      : '';
     detail = `<p>${conflict.roles.join(' and ')} ${conflict.options.length
       ? 'share only ' + conflict.options.join(', ') + '. One champion cannot fill two roles.'
-      : (conflict.roles.length === 1 ? 'has' : 'have') + ' no legal option in the approved pool.'}</p>`;
+      : (conflict.roles.length === 1 ? 'has' : 'have') + ' no legal option in the approved pool.'}${replyBlocksRole
+      ? ` ${evaluation.reply} is locked by this Game 3 reply.` : assignmentNote}</p>`;
   }
-  return `<div class="result ${status}"><span class="label">${label}</span><strong>${headline}</strong>${detail}</div>`;
+  return `<div class="result ${status}">
+    <span class="label">${label}</span>
+    <div class="coverage-heading"><strong>${score(evaluation)}</strong><span>roles covered</span></div>
+    <dl class="lineup" aria-label="Game 5 lineup">
+      ${roles.map(role => {
+        const champion = coverage.assignments[role];
+        const tone = champion ? (coverage.conflict?.roles.includes(role) ? ' shared' : '') : ' unfilled';
+        return `<div class="lineup-slot${tone}"><dt>${role}</dt><dd>${champion || 'Unfilled'}</dd></div>`;
+      }).join('')}
+    </dl>
+    ${detail}
+  </div>`;
+}
+
+function reserveRepair(evaluation, eligible) {
+  const conflict = evaluation.coverage?.conflict;
+  return conflict?.roles.find(role => {
+    const reserve = scenario.reserves[role];
+    return !eligible[role].includes(reserve) && !evaluation.locked.has(reserve)
+      && measure(pick, commitment.hidden, { ...eligible, [role]: [...eligible[role], reserve] }).status === 'covered';
+  });
 }
 
 function outcomes() {
@@ -44,25 +115,46 @@ function outcomes() {
     <section class="panel pending" aria-labelledby="outcome-title">
       <div class="heading"><span class="label">GAME 5 CHECK</span><span class="chip">Awaiting reply</span></div>
       <h2 tabindex="-1" id="outcome-title">Where does the plan break?</h2>
-      <div class="path-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
       <p>Commit a Game 3 pick to reveal Redshift’s reply and check if your Game 5 roles are still covered.</p>
     </section>`;
+  const eligible = pool();
   const changed = pick !== commitment.pick || reserves.size > 0;
   const before = measure(commitment.pick, commitment.primary, scenario.pool);
-  const after = measure(pick, commitment.primary);
+  const after = measure(pick, commitment.primary, eligible);
+  const repairPick = !pressure && after.status === 'shortage' && scenario.picks.find(candidate =>
+    candidate !== pick && measure(candidate, commitment.primary, eligible).status === 'covered');
+  const tested = pressure ? measure(pick, commitment.hidden, eligible) : null;
+  const baseTest = pressure ? measure(pick, commitment.hidden, scenario.pool) : null;
+  const repairRole = tested && reserveRepair(tested, eligible);
+  const primaryOpen = root.querySelector('#primary-lineup')?.open;
   return `
     <section class="panel outcome" aria-labelledby="outcome-title">
-      <div class="heading"><span class="label">GAME 5 CHECK</span><span class="chip">Reply revealed</span></div>
-      <h2 tabindex="-1" id="outcome-title">Redshift takes ${commitment.primary}</h2>
-      <p>Both teams lose access to Game 3 and Game 4 picks in the decider.</p>
-      ${result((changed ? 'STARTING PLAN · ' : 'CURRENT PLAN · ') + commitment.pick, before)}
-      ${changed ? result('REVISED PLAN · ' + pick, after) : ''}
+      <h2 tabindex="-1" id="outcome-title">Game 5 coverage</h2>
+      ${handoff ? `<p class="handoff-context"><strong>Draft Scout · Fictional ban swap</strong><br>
+        Ban ${handoff.nextBan} in Game 3 and release ${handoff.previousBan}.
+        Test ${handoff.previousBan} as the fixed reply.</p>` : ''}
+      ${handoff ? banComparison(eligible) : ''}
+      <p class="reply-line">Fixed Game 3 reply <strong>${commitment.primary}</strong></p>
+      ${changed ? `<p class="coverage-shift">
+        <span>${commitment.pick} <strong>${score(before)}</strong></span>
+        <span aria-label="to">→</span>
+        <span>${pick} <strong>${score(after)}</strong></span>
+      </p>` : ''}
+      ${!pressure ? result('GAME 3 PICK · ' + pick, after, before) : ''}
+      ${repairPick ? `<button type="button" class="secondary wide" id="try-pick" data-pick="${repairPick}">Try ${repairPick}</button>` : ''}
       ${!pressure && after.status !== 'shortage' ? '<button type="button" class="secondary wide" id="pressure">Test the plan under pressure</button>' : ''}
-      ${pressure ? `<section class="pressure" aria-labelledby="pressure-title">
-        <div class="heading"><span class="label">HIDDEN PRESSURE TEST</span><span class="chip">Fictional alternative</span></div>
-        <h3 tabindex="-1" id="pressure-title">What if Redshift takes ${commitment.hidden} instead?</h3>
-        <p>This alternative was legal before you changed the plan. Check whether it remains legal and what it leaves for Game 5.</p>
-        ${result('PRESSURE TEST · ' + pick, measure(pick, commitment.hidden))}
+      ${handoff && !pressure && after.status === 'covered' ? '<button type="button" id="copy" class="secondary">Copy coach note</button>' : ''}
+      ${pressure ? `<details id="primary-lineup" ${primaryOpen ? 'open' : ''}>
+        <summary>Lineup against ${commitment.primary} · ${score(after)}</summary>
+        ${result('GAME 3 PICK · ' + pick, after, before)}
+      </details><section class="pressure" aria-labelledby="pressure-title">
+        <div class="heading"><span class="label">PRESSURE TEST</span><span class="chip">Fixed at first commit</span></div>
+        <h3 tabindex="-1" id="pressure-title">Redshift’s alternative · ${commitment.hidden}</h3>
+        ${tested.coverage && baseTest.coverage && score(tested) !== score(baseTest)
+          ? `<p class="coverage-shift"><span>Original pool <strong>${score(baseTest)}</strong></span>
+            <span aria-label="to">→</span><span>With reserves <strong>${score(tested)}</strong></span></p>` : ''}
+        ${result('GAME 3 PICK · ' + pick, tested, baseTest)}
+        ${repairRole ? `<button type="button" id="repair-reserve" class="secondary" data-role="${repairRole}">Approve ${scenario.reserves[repairRole]} for ${repairRole}</button>` : ''}
         <button type="button" id="copy" class="secondary">Copy coach note</button>
       </section>` : ''}
     </section>`;
@@ -70,7 +162,7 @@ function outcomes() {
 
 function render(focusId) {
   const descriptions = ['Use your Mid reserve now', 'Keep Ashwarden for Game 5', 'Preserve Ashwarden and contest Jungle'];
-  const wasOpen = root.querySelector('details')?.open;
+  const wasOpen = root.querySelector('#scenario-rules')?.open;
   root.innerHTML = `
     <div class="columns">
       <section class="panel" aria-labelledby="decision">
@@ -86,14 +178,17 @@ function render(focusId) {
       </section>
       ${outcomes()}
     </div>
-    <details ${wasOpen ? 'open' : ''}><summary>Scenario and rules</summary>
+    <details id="scenario-rules" ${wasOpen ? 'open' : ''}><summary>Scenario and rules</summary>
       <p>Both branches use the same Game 3 decision point. Later planned picks and the path to Game 5 are fixed. Full Fearless locks prior picks for both teams. Coverage requires one distinct available champion per role in the approved pool.</p>
+      <p>${scenario.played.map((champions, i) => `<strong>Game ${i + 1} picks locked</strong> · ${champions.join(', ')}`).join('<br>')}</p>
       <dl>${roles.map(role => `<div><dt>${role}</dt><dd>${pool()[role].join(', ')}</dd></div>`).join('')}</dl>
     </details>`;
   if (focusId) {
     const target = document.getElementById(focusId);
     target?.focus({ preventScroll: true });
-    if (target?.matches('h2, h3')) target.scrollIntoView({ block: 'nearest' });
+    if (target?.matches('h2, h3')) {
+      target.scrollIntoView({ block: matchMedia('(max-width: 790px)').matches ? 'start' : 'nearest' });
+    }
   }
 }
 
@@ -103,9 +198,17 @@ function coachNote() {
     if (state.status === 'shortage') return state.coverage.conflict.roles.join(' and ') + ' cannot be filled together.';
     return roles.map(role => role + ': ' + state.coverage.assignments[role]).join(' · ');
   }
-  return ['Series War Room · Fictional practice', 'Game 3 pick: ' + commitment.pick + ' → ' + pick,
-    'Game 5 vs. ' + commitment.primary + ': ' + describe(measure(pick, commitment.primary)),
-    'Alternative reply ' + commitment.hidden + ': ' + describe(measure(pick, commitment.hidden))].join('\n');
+  const note = ['Series War Room · Fictional practice'];
+  if (handoff) {
+    const row = comparePracticeBans(handoff, pool()).find(row => row.pick === pick);
+    note.push(`Ban ${handoff.nextBan} in Game 3 to open ${handoff.previousBan}.`);
+    if (row) note.push(
+      `With ${pick} and the same approved pool, the original ban gives ${score(row.original)} against ${row.original.reply} (${comparisonReason(row.original)}). The swapped ban gives ${score(row.swapped)} against ${row.swapped.reply} (${comparisonReason(row.swapped)}).`);
+  }
+  note.push('Game 3 pick: ' + commitment.pick + ' → ' + pick,
+    'Game 5 vs. ' + commitment.primary + ': ' + describe(measure(pick, commitment.primary)));
+  if (pressure) note.push('Alternative reply ' + commitment.hidden + ': ' + describe(measure(pick, commitment.hidden)));
+  return note.join('\n');
 }
 
 root.addEventListener('click', async event => {
@@ -113,7 +216,7 @@ root.addEventListener('click', async event => {
   if (!button) return;
   if (button.dataset.pick) {
     pick = button.dataset.pick;
-    render(button.id);
+    render(commitment ? (pressure ? 'pressure-title' : 'outcome-title') : button.id);
     status.textContent = 'Pick updated to ' + pick + '.';
   } else if (button.id === 'reveal') {
     commitment = beginRehearsal(scenario, pick);
@@ -123,7 +226,7 @@ root.addEventListener('click', async event => {
     const role = button.dataset.role;
     if (reserves.has(role)) reserves.delete(role);
     else reserves.add(role);
-    render(button.id);
+    render(button.id === 'repair-reserve' ? 'pressure-title' : button.id);
     status.textContent = role + ' approved pool updated.';
   } else if (button.id === 'pressure') {
     pressure = true;
@@ -156,11 +259,11 @@ root.addEventListener('click', async event => {
 
 document.querySelector('#reset').addEventListener('click', () => {
   pick = original;
-  commitment = null;
+  commitment = handoff ? beginRehearsal(scenario, original) : null;
   pressure = false;
   reserves.clear();
   render('pick-0');
   status.textContent = 'Rehearsal reset.';
 });
 
-render();
+render(handoff ? 'outcome-title' : undefined);

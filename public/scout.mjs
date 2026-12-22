@@ -1,5 +1,5 @@
 import { readScoutFile, scoutWindow, summarizeScout, tradeoff } from './scout-model.mjs';
-import { scoutPractice } from './scout-practice.mjs';
+import { practiceHandoff, scoutPractice } from './scout-practice.mjs';
 
 const byId = id => document.getElementById(id);
 const team = byId('team');
@@ -148,6 +148,18 @@ results.addEventListener('click', event => {
     + name(champion) + ': ' + statusText[newState].toLowerCase() + '. '
     + (reopened ? name(opposingBan[2]) + ' becomes selectable at this slot.' : name(opposingBan[2]) + ' remains unavailable at this slot.');
   byId('ban-result').replaceChildren(note);
+  const handoff = practiceHandoff(game, team.value, champion);
+  if (handoff) {
+    const link = document.createElement('a');
+    link.className = 'secondary scout-handoff';
+    link.href = './index.html' + handoff.link;
+    link.textContent = 'Send to Game 5 check';
+    byId('ban-result').append(link);
+  } else if (data.source === 'grid') {
+    const scope = document.createElement('p');
+    scope.textContent = 'This check ends at the recorded draft slot. A Game 5 rehearsal requires a series continuation and coach-approved role pools.';
+    byId('ban-result').append(scope);
+  }
 });
 
 team.addEventListener('change', updateReferences);

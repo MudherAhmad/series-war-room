@@ -15,13 +15,17 @@ npm run dev
 npm test
 ```
 
-Open http://127.0.0.1:43942. The public directory is the static website. It contains only fictional teams, champions, and plans.
+Open http://127.0.0.1:43942. The static website ships a fictional rehearsal and a summary of the historical GRID audit.
 
 ## Judge walkthrough
 
-1. Commit Ashwarden. Redshift chooses Stoneguard. Top and Mid share Ironbloom, so only four roles can be filled.
-2. Select Dawnweaver instead. Top keeps Ironbloom and Mid keeps Ashwarden.
-3. Choose **Test the plan under pressure**. Emberfox becomes unavailable, exposing Jungle. Approve Wildstride to restore coverage. The reply does not change.
+From **Draft Scout**, select **Test ban** next to Emberfox in the latest fictional Redshift draft, then **Send to Game 5 check**. The comparison shows the original Stoneguard ban with a fixed Emberfox reply and the swapped Emberfox ban with a fixed Stoneguard reply. With Ashwarden, both plans reach 4/5 for different reasons. Try Dawnweaver to verify 5/5 in the swapped plan and copy the rationale.
+
+The direct rehearsal starts with a separate pressure test:
+
+1. Commit Ashwarden. With Stoneguard as the fixed reply, Top and Mid share Ironbloom. The displayed four-role lineup assigns Ironbloom to Top and leaves Mid unfilled.
+2. Try Dawnweaver. Against the same Stoneguard reply, coverage rises from 4/5 to 5/5. Top keeps Ironbloom and Mid gains Ashwarden.
+3. Choose **Test the plan under pressure**. The fixed alternative Emberfox leaves Jungle unfilled. Approve Wildstride to restore coverage against that same Emberfox reply.
 4. Switch to Emberfox to see why it cannot be selected as the opponent reply now. Copy a coach note or reset the rehearsal.
 
 This is a fixed continuation, conditional on the series reaching Game 5. The roster is coach-approved scenario input. An independent one-to-one allocation verifies that a champion can only fill one role. The stress reply is fixed at commitment, evaluated under the revised plan and shown as illustrative. The result says whether a lineup fits the declared pools and rules. It estimates neither opponent intent nor win probability.

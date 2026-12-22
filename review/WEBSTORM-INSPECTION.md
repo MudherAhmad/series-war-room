@@ -28,3 +28,9 @@ npm test
 Separately, a browser check that forced clipboard writes to fail saw two manual-copy fields after two clicks in the starting version. The fix reuses one field, selects its content, and announces the manual action. Repeating the same check returned one field. An additional regression exposed the same committed pressure reply across shortage, coverage, closure, and shortage again as the coach changed picks and reserves.
 
 All nine Node tests passed. Browser checks at 1440 × 940 and 390 × 844 completed the full rehearsal, including copy, response closure, revision and reset. The local GRID sample still returned 24 matching drafts in eight series. These are engineering checks; a timed study with coaches or competitive players remains pending.
+
+## 9 December workshop follow-up
+
+WebStorm 2026.3.0.1 completed an offline inspection of an isolated copy of the public app, Node scripts, and tests with the Scout ban comparison implemented. The copy used the fictional fixture and application source.
+
+In the modified JavaScript files, the inspector flagged interpolated attributes and a `join()` call in the pick-controls template. Fresh Chromium sessions rendered and operated those controls at desktop and mobile widths, verified all four comparison cells, approved and reset a reserve, and copied the selected pick's two outcomes. The Node suite passed 15 tests, including the comparison regression. [Workflow and result](../AI_SHOWCASE.md#9-december-jetbrains-air-workshop-follow-up).
